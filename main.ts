@@ -1,310 +1,210 @@
-// THE WORLD TODAY - Friday 27 November 2026. Drawn by code, no network.
-import * as fs from "node:fs";
-import * as zlib from "node:zlib";
-const FONT_SRC: string[] = [
-  'A=1,10 4,0 7,10;2,7 6,7|B=1,0 1,10;1,0 5,0 6,1 6,4 5,5 1,5;1,5 6,5 7,7 7,9 6,10 1,10|C=7,2 5,0 2,0 1,2 1,8 2,10 5,10 7,8|D=1,0 1,10;1,0 5,0 7,2 7,8 5,10 1,10|E=7,0 1,0 1,10 7,10;1,5 5,5|F=1,0 1,10;1,0 7,0;1,5 5,5|G=7,2 5,0 2,0 1,2 1,8 2,10 5,10 7,8 7,5;5,5 7,5',
-  'H=1,0 1,10;7,0 7,10;1,5 7,5|I=4,0 4,10;2,0 6,0;2,10 6,10|J=6,0 6,9 5,10 2,10 1,9;2,0 6,0|K=1,0 1,10;7,0 1,5;2,6 7,10|L=1,0 1,10 7,10|M=1,10 1,0 4,5 7,0 7,10|N=1,10 1,0 7,10 7,0|O=4,0 6,1 7,3 7,7 6,9 4,10 2,9 1,7 1,3 2,1 4,0',
-  'P=1,10 1,0;1,0 5,0 7,2 7,4 5,6 1,6|Q=4,0 6,1 7,3 7,7 6,9 4,10 2,9 1,7 1,3 2,1 4,0;5,7 7,11|R=1,10 1,0;1,0 5,0 7,2 7,4 5,6 1,6;3,6 7,10|S=7,2 6,0 3,0 1,2 1,4 3,5 6,5 7,7 7,9 5,10 2,10 1,8|T=1,0 7,0;4,0 4,10|U=1,0 1,8 2,10 6,10 7,8 7,0|V=1,0 4,10 7,0',
-  'W=1,0 2,10 4,5 6,10 7,0|X=1,0 7,10;7,0 1,10|Y=1,0 4,5 7,0;4,5 4,10|Z=1,0 7,0 1,10 7,10|a=6,10 6,3 5,3 2,3 1,5 1,8 2,10 5,10 6,8|b=1,0 1,10;1,6 2,5 5,5 6,7 6,9 5,10 2,10 1,8|c=6,5 5,3 2,3 1,5 1,8 2,10 5,10 6,8',
-  'd=6,0 6,10;6,6 5,5 2,5 1,7 1,9 2,10 5,10 6,9|e=6,6 5,4 4,3 2,3 1,5 1,8 2,10 5,10 6,8;1,6 6,6|f=4,10 4,1 5,0 6,1;2,4 6,4|g=6,5 5,3 2,3 1,5 1,8 2,10 5,10 6,8;6,8 6,12 5,13 3,13 2,12|h=1,0 1,10;1,6 2,4 4,3 6,4 6,10|i=4,3 4,10;4,0 4,1|j=5,3 5,11 4,12 2,12;5,0 5,1',
-  'k=1,0 1,10;6,3 1,6;2,7 6,10|l=4,0 4,10|m=1,10 1,3 2,3 3,4 3,10;3,5 4,3 6,3 7,5 7,10|n=1,10 1,3 2,3 4,3 6,4 6,10|o=4,3 6,4 6,8 4,10 2,10 1,8 1,5 2,3 4,3|p=1,3 1,13;1,7 2,5 5,5 6,7 6,9 5,10 2,10 1,8|q=6,3 6,13;6,7 5,5 2,5 1,7 1,9 2,10 5,10 6,8',
-  'r=1,10 1,3;1,6 2,4 4,3 6,4|s=6,4 5,3 2,3 1,5 1,6 2,7 5,7 6,8 6,9 5,10 2,10 1,9|t=3,0 3,10 4,10 6,9;1,4 5,4|u=1,3 1,8 2,10 5,10 6,8 6,3|v=1,3 4,10 7,3|w=1,3 2,10 4,6 6,10 7,3|x=1,3 6,10;6,3 1,10',
-  'y=1,3 3,8 4,10 7,3;3,8 3,12 2,13|z=1,3 6,3 1,10 6,10|0=4,0 6,1 7,3 7,7 6,9 4,10 2,9 1,7 1,3 2,1 4,0|1=2,1 4,0 4,10;2,10 6,10|2=1,2 2,0 5,0 6,2 6,4 1,10 7,10|3=2,0 5,0 6,2 6,4 4,5;4,5 6,6 7,8 6,10 3,10 1,8|4=1,7 5,0 5,10;1,7 6,7',
-  '5=6,0 1,0 1,4 4,4 6,6 6,8 5,10 2,10 1,8|6=6,2 5,0 2,0 1,2 1,8 2,10 5,10 6,8 6,6 5,5 2,5 1,7|7=1,0 7,0 4,10|8=4,0 6,1 7,3 6,5 4,5 2,5 1,3 2,1 4,0;2,5 1,7 1,9 2,10 4,10 6,10 7,9 7,7 6,5 4,5|9=6,8 6,3 5,0 2,0 1,3 1,5 2,6 5,6 6,8 6,9 5,10 3,10 1,8|.=4,9 4,10|,=4,9 4,10;4,10 3,12',
-  ':=4,3 4,4;4,8 4,9|;=4,3 4,4;4,8 4,9;4,9 3,12|!=4,0 4,7;4,9 4,10|?=2,1 4,0 6,1 6,3 5,5 4,6 4,7;4,9 4,10|\u0027=4,0 3,2|"=2,0 3,2;5,0 6,2|(=5,0 3,2 3,8 5,10|)=2,0 4,2 4,8 2,10|-=1,5 7,5|\u2013=1,5 7,5|\u2014=0,5 8,5|/=6,0 2,10',
-  '%=6,0 1,10;2,2 3,2 3,3 2,3;5,7 6,7 6,8 5,8|$=4,0 4,12;6,2 5,0 2,0 1,2 1,4 3,5 6,5 7,7 7,9 5,10 2,10 1,8|&=7,0 5,0 3,1 2,3 3,5 6,6 7,8 6,10 4,10 2,9 1,7 1,5 2,3|+=4,2 4,8;1,5 7,5|==1,4 7,4;1,7 7,7|*=4,1 4,9;1,3 7,7;7,3 1,7',
-  '#=3,0 3,10;5,0 5,10;1,3 7,3;1,7 7,7|\u00b7=4,5 4,6|\u20ac=7,2 5,0 2,0 1,2 1,8 2,10 5,10 7,8;0,4 7,4;0,7 7,7|\u00b0=4,0 5,1 5,2 4,3 3,2 3,1 4,0|[=4,0 2,0 2,10 4,10|]=3,0 5,0 5,10 3,10',
-];
-const FONT: Record<string, string> = {};
-for (const chunk of FONT_SRC) for (const rec of chunk.split("|")) { const i = rec.indexOf("="); FONT[rec.slice(0, i)] = rec.slice(i + 1); }
-function glyphW(size: number): number { return 8 * size / 12; }
-function textW(s: string, size: number): number { return s.length * glyphW(size); }
-function text(x: number, y: number, s: string, size: number, c: [number, number, number], bold: boolean): void {
-  const sc = size / 12, w = bold ? Math.max(1.1, size * 0.1 + 0.6) : Math.max(1, size * 0.08 + 0.4);
-  let cx = x;
-  for (const ch of s) {
-    const def = FONT[ch];
-    if (def) for (const stroke of def.split(";")) {
-      const pts = stroke.split(" ").map((p) => { const q = p.split(","); return [cx + (+q[0]) * sc, y + (+q[1]) * sc]; });
-      PL(pts, w, c);
-    }
-    cx += glyphW(size);
-  }
+// The World Today - Friday 27 November 2026. Draws a 1024x1024 newspaper front page.
+// Node 22+, standard library only, no network. Writes entry.png to MAKEFUN_OUTPUT_DIR.
+import {mkdirSync,readdirSync,rmSync,writeFileSync} from 'node:fs';
+import {join} from 'node:path';
+import {deflateSync} from 'node:zlib';
+const W=1024,H=1024;
+const PAPER=[247,242,231],INK=[26,26,26],RED=[160,30,30],BLUE=[30,60,120];
+const GREY=[112,106,94],GREEN=[32,102,62],GOLD=[176,141,44],TEAL=[24,110,110];
+const px=new Uint8Array(W*H*3);
+function fill(c){for(let i=0;i<W*H;i++){px[i*3]=c[0];px[i*3+1]=c[1];px[i*3+2]=c[2];}}
+function set(x,y,c){if(x<0||y<0||x>=W||y>=H)return;const o=(y*W+x)*3;px[o]=c[0];px[o+1]=c[1];px[o+2]=c[2];}
+function rect(x,y,w,h,c){for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++)set(i,j,c);}
+function hline(x,y,w,c){rect(x,y,w,1,c);}
+function vline(x,y,h,c){rect(x,y,1,h,c);}
+function line(x0,y0,x1,y1,c,t=1){const dx=Math.abs(x1-x0),dy=Math.abs(y1-y0),sx=x0<x1?1:-1,sy=y0<y1?1:-1;let e=dx-dy,x=x0,y=y0;
+while(true){for(let a=0;a<t;a++)for(let b=0;b<t;b++)set(x+a,y+b,c);if(x===x1&&y===y1)break;const e2=2*e;if(e2>-dy){e-=dy;x+=sx;}if(e2<dx){e+=dx;y+=sy;}}}
+function poly(p,c,t=1){for(let i=0;i<p.length-2;i+=2)line(p[i],p[i+1],p[i+2],p[i+3],c,t);}
+function circle(cx,cy,r,c){for(let a=0;a<360;a+=2){const q=a*Math.PI/180;set(Math.round(cx+r*Math.cos(q)),Math.round(cy+r*Math.sin(q)),c);}}
+function disc(cx,cy,r,c){for(let y=-r;y<=r;y++)for(let x=-r;x<=r;x++)if(x*x+y*y<=r*r)set(cx+x,cy+y,c);}
+const F={};
+F.A="09 30 69;15 45";F.B="00 09;00 30 50 62 54 34 04;04 34 56 69 49 09";F.C="61 30 02 07 09 39 68";
+F.D="00 09;00 30 50 63 69 39 09";F.E="00 60;00 09;04 34;09 69";F.F="00 60;00 09;04 34";
+F.G="62 30 02 07 09 29 59 67 64;46 66 69";F.H="00 09;60 69;04 64";F.I="30 39;00 60;09 69";
+F.J="60 69 49 06;00 60";F.K="00 09;60 34;34 69;04 34";F.L="00 09;09 69";
+F.M="09 00 35 60 69";F.N="09 00 69 60";F.O="20 50 62 67 69 29 02 07 20";
+F.P="00 09;00 30 62 64 35 05";F.Q="20 50 62 67 69 29 02 07 20;46 69";F.R="00 09;00 30 62 64 35 05;35 69";
+F.S="61 40 10 02 14 35 56 69 49 19 08";F.T="00 60;30 39";F.U="00 09 19 49 69 60";
+F.V="00 39 60";F.W="00 19 34 59 60";F.X="00 69;60 09";
+F.Y="00 33 60;33 39";F.Z="00 60 09 69";
+F['0']="20 50 62 67 69 29 02 07 20";F['1']="13 33;33 39;09 69";F['2']="02 10 40 62 64 39 09 69";
+F['3']="02 10 50 62 53 33;33 35 65 69 59 19 08";F['4']="40 06;06 66;40 49";F['5']="60 00 04;04 34 66 69 49 19 08";
+F['6']="60 30 02 05 09 29 59 67 64 34 04";F['7']="00 60 09";F['8']="20 50 62 67 69 29 02 07 20;04 64";
+F['9']="06 36 66 64 34 04 02 20 50 63";
+F.a="15 07 09 29 59 68 66 45 15;65 69";F.b="01 0a;05 35 67 69 49 19 05";F.c="65 45 15 07 09 29 59";
+F.d="61 6a;65 35 07 09 29 59 67 65";F.e="65 35 05 07 09 29 59 67 65;07 67";F.f="41 21 13 19;05 45";
+F.g="15 07 09 29 59 68 66 45 15;65 69 59 1a";F.h="01 0a;05 35 65 69";F.i="32 32;35 39";
+F.j="63 69 59 1a;53 53";F.k="01 0a;65 36 05;36 69";F.l="31 3a;1a 5a";
+F.m="05 0a;05 25 45 49;45 65 69";F.n="05 0a;05 25 45 49";F.o="25 55 67 69 49 19 07 25";
+F.p="05 0a;05 25 55 67 69 49 19 05";F.q="65 6a;65 35 05 07 09 29 59 67 65";F.r="05 0a;05 25 45";
+F.s="55 35 15 06 07 27 47 67 69 59 39 19 0a";F.t="43 49 39 1a;05 65";F.u="05 09 19 49 69 65";
+F.v="05 3a 65";F.w="05 19 34 59 65";F.x="05 65;65 05";
+F.y="05 35 65;65 69 59 1a";F.z="05 65 09 69";
+F['.']="39 39";F[',']="39 39;39 4a";F[':']="33 33;39 39";
+F[';']="33 33;39 39;39 4a";F['-']="05 65";F["'"]="23 14";
+F['/']="60 09";F['(']="51 33 15 17 39 5a";F[')']="11 33 55 57 39 1a";
+F['"']="13 03;43 03";F['!']="33 37;39 39";F['?']="13 33 53 63 43 36;39 39";
+F['%']="12 32 33 13 12;43 63 64 44 43;06 69";F['&']="53 33 13 32 53 66 46 06;06 33";F['$']="61 40 10 02 14 35 56 69 49 19 08;33 39";
+F['+']="33 39;06 66";F['=']="03 63;06 66";F['\u2022']="22 42 44 24 22";
+function tw(s,sc){return s.length*7*sc;}
+function text(x,y,s,sc,c,t=1){let cx=x;
+for(const ch of s){if(ch===' '){cx+=7*sc;continue;}const g=F[ch];if(!g){cx+=7*sc;continue;}
+for(const st of g.split(';')){const p=st.trim().split(/\s+/);let X0=-1,Y0=-1;
+for(const q of p){const X=cx+parseInt(q[0],16)*sc,Y=y+parseInt(q[1],16)*sc;if(X0>=0)line(X0,Y0,X,Y,c,t);X0=X;Y0=Y;}}
+cx+=7*sc;}return cx;}
+function wrap(s,maxW,sc){const w=s.split(' ');const L=[];let cur='';
+for(const x of w){const t=cur?cur+' '+x:x;if(tw(t,sc)<=maxW)cur=t;else{if(cur)L.push(cur);cur=x;}}
+if(cur)L.push(cur);return L;}
+function ctext(y,s,sc,c,t=1){text(Math.round((W-tw(s,sc))/2),y,s,sc,c,t);}
+function panel(x,y,w,h){rect(x,y,w,h,[255,255,255]);rect(x,y,w,1,INK);rect(x,y+h-1,w,1,INK);rect(x,y,1,h,INK);rect(x+w-1,y,1,h,INK);}
+function kicker(x,y,s){text(x,y,s,1,RED,1);}
+function src(x,y,s){text(x,y,s,1,GREY,1);}
+const CRC=new Uint32Array(256);
+for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;CRC[n]=c>>>0;}
+function crc32(b){let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=CRC[(c^b[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0;}
+function chunk(t,d){const l=Buffer.alloc(4);l.writeUInt32BE(d.length);const tb=Buffer.from(t);const cr=Buffer.alloc(4);cr.writeUInt32BE(crc32(Buffer.concat([tb,d])));return Buffer.concat([l,tb,d,cr]);}
+function png(){const raw=Buffer.alloc(H*(1+W*3));
+for(let y=0;y<H;y++){raw[y*(1+W*3)]=0;raw.set(px.subarray(y*W*3,(y+1)*W*3),y*(1+W*3)+1);}
+const ih=Buffer.alloc(13);ih.writeUInt32BE(W,0);ih.writeUInt32BE(H,4);ih[8]=8;ih[9]=2;
+return Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),chunk('IHDR',ih),chunk('IDAT',deflateSync(raw,{level:9})),chunk('IEND',Buffer.alloc(0))]);}
+function main(){fill(PAPER);drawPage();const buf=png();
+const out=process.env.MAKEFUN_OUTPUT_DIR??'/output';
+try{mkdirSync(out,{recursive:true});}catch{}
+try{for(const e of readdirSync(out)){try{rmSync(join(out,e),{recursive:true,force:true});}catch{}}}catch{}
+try{writeFileSync(join(out,'entry.png'),buf);}catch{}
+try{writeFileSync(join(process.cwd(),'entry.png'),buf);}catch{}}
+function globe(cx,cy,r){circle(cx,cy,r,BLUE);circle(cx,cy,r*0.55,BLUE);
+for(let a=0;a<180;a+=10){const q=a*Math.PI/180;set(Math.round(cx+r*0.55*Math.cos(q)),Math.round(cy+r*Math.sin(q)),BLUE);}
+hline(cx-r,cy,2*r,BLUE);}
+function illusEU(x,y){for(let i=0;i<12;i++){const a=i*Math.PI/6;disc(Math.round(x+58+34*Math.cos(a)),Math.round(y+44+34*Math.sin(a)),2,GOLD);}
+text(x+46,y+34,"EU",3,BLUE,2);line(x+14,y+92,x+50,y+92,RED,2);line(x+66,y+92,x+102,y+92,RED,2);
+line(x+50,y+92,x+58,y+86,RED,2);line(x+58,y+86,x+66,y+92,RED,2);}
+function illusBag(x,y){poly([x+22,y+34,x+28,y+88,x+88,y+88,x+94,y+34],RED,2);
+poly([x+40,y+34,x+46,y+12,x+70,y+12,x+76,y+34],RED,2);
+rect(x+72,y+44,34,20,[255,255,255]);rect(x+72,y+44,34,1,RED);rect(x+72,y+63,34,1,RED);text(x+78,y+47,"%",2,RED,1);}
+function illusBallot(x,y){poly([x+8,y+40,x+58,y+14,x+108,y+40],BLUE,2);hline(x+8,y+40,100,BLUE);
+vline(x+22,y+44,34,BLUE);vline(x+58,y+44,34,BLUE);vline(x+94,y+44,34,BLUE);hline(x+8,y+80,100,BLUE);
+rect(x+30,y+52,56,26,[255,255,255]);rect(x+30,y+52,56,1,RED);rect(x+30,y+77,56,1,RED);line(x+52,y+52,x+64,y+30,RED,2);}
+function illusCloud(x,y){circle(x+38,y+40,20,BLUE);circle(x+62,y+32,24,BLUE);circle(x+86,y+44,18,BLUE);
+hline(x+20,y+58,84,BLUE);poly([x+62,y+52,x+50,y+76,x+62,y+76,x+52,y+96],GOLD,3);}
+function illusScales(x,y){vline(x+58,y+8,80,INK);hline(x+18,y+14,80,INK);hline(x+38,y+88,40,INK);
+poly([x+18,y+14,x+8,y+44,x+28,y+44,x+18,y+14],BLUE,2);poly([x+98,y+14,x+88,y+44,x+108,y+44,x+98,y+14],BLUE,2);
+hline(x+8,y+44,20,BLUE);hline(x+88,y+44,20,BLUE);}
+function illusChart(x,y){hline(x+10,y+88,100,INK);vline(x+10,y+8,80,INK);
+rect(x+24,y+52,12,28,GREEN);vline(x+30,y+40,12,GREEN);rect(x+44,y+62,12,20,RED);vline(x+50,y+52,10,RED);
+rect(x+64,y+38,12,26,GREEN);vline(x+70,y+26,12,GREEN);rect(x+84,y+22,12,30,GREEN);vline(x+90,y+12,10,GREEN);
+poly([x+20,y+60,x+50,y+48,x+78,y+30,x+104,y+12],RED,2);line(x+96,y+12,x+104,y+12,RED,2);line(x+104,y+20,x+104,y+12,RED,2);}
+function mpx(lon,lat,bx,by,bw,bh){return [Math.round(bx+(lon+170)/360*bw),Math.round(by+(75-lat)/130*bh)];}
+function continent(pts,bx,by,bw,bh,c){const p=[];for(let i=0;i<pts.length;i+=2){const q=mpx(pts[i],pts[i+1],bx,by,bw,bh);p.push(q[0],q[1]);}poly(p,c,1);}
+function drawMap(bx,by,bw,bh){
+continent([-168,66,-140,70,-125,72,-110,73,-95,80,-85,70,-75,62,-60,55,-55,47,-70,42,-75,35,-80,26,-85,20,-90,15,-95,18,-105,20,-115,28,-125,40,-140,60,-160,58,-168,66],bx,by,bw,bh,GREY);
+continent([-80,10,-75,5,-60,0,-50,-5,-40,-10,-35,-20,-40,-30,-50,-35,-60,-40,-70,-50,-73,-40,-70,-25,-75,-15,-80,-5,-80,10],bx,by,bw,bh,GREY);
+continent([-10,36,-5,43,0,48,5,53,10,57,18,55,20,60,25,65,30,70,35,68,40,60,30,55,25,50,20,45,15,40,10,38,0,36,-10,36],bx,by,bw,bh,GREY);
+continent([-17,15,-10,30,0,35,10,37,20,32,30,31,35,28,40,15,48,10,51,12,43,0,40,-10,35,-20,30,-30,20,-35,15,-25,12,-15,8,4,-8,5,-17,15],bx,by,bw,bh,GREY);
+continent([40,70,60,70,80,73,100,75,120,73,140,72,160,70,178,65,160,60,140,55,130,45,120,40,110,30,100,20,90,15,80,8,75,15,70,25,60,25,55,30,50,30,45,35,40,40,40,55,40,70],bx,by,bw,bh,GREY);
+continent([113,-22,122,-14,132,-12,142,-11,150,-22,153,-27,150,-37,140,-38,130,-32,120,-34,113,-22],bx,by,bw,bh,GREY);
+continent([167,-45,174,-37,178,-38,174,-42,167,-45],bx,by,bw,bh,GREY);}
+function pin(bx,by,bw,bh,lon,lat,n,ox,oy){const q=mpx(lon,lat,bx,by,bw,bh);const px2=q[0]+(ox||0),py2=q[1]+(oy||0);
+if(ox||oy)line(q[0],q[1],px2,py2,INK,1);disc(px2,py2,8,RED);circle(px2,py2,8,[255,255,255]);text(px2-3,py2-4,String(n),1,[255,255,255],1);}
+function dot(bx,by,bw,bh,lon,lat,c){const q=mpx(lon,lat,bx,by,bw,bh);disc(q[0],q[1],3,c||INK);}
+const ALSO=[
+"07 Trump says he asked Putin to pull back - FRANCE 24 - REPORTED",
+"08 Zelensky: befriending Putin like befriending Hitler - AP - REPORTED",
+"09 Iran blames Zelensky for Kuwait drone strike - FOX - CLAIM",
+"10 Riyadh hit again; coalition strikes 50 sites - ANI - REPORTED",
+"11 Russia launches 155 drones; 110 downed - KYIV POST - REPORTED",
+"12 Erdogan ratifies Turkey's Mecca defence pact - GAZETTE - OFFICIAL",
+"13 Spain's campaign ends; Sanchez defies polls - REUTERS - REPORTED",
+"14 Venezuela to lift ban on opposition politicians - AP - REPORTED",
+"15 Myanmar will not fully comply with ICJ ruling - AP - REPORTED",
+"16 Netanyahu trial judges urge dropping key charges - AP - REPORTED",
+"17 Ukraine strike on Russian ships off Libya - REUTERS - REPORTED",
+"18 Bangladesh garment workers clash with police - AP - REPORTED",
+"19 IAEA seeks truce to repair Zaporizhzhia link - REUTERS - REPORTED",
+"20 North Korea to shut its Swiss diplomatic office - AP - REPORTED",
+"21 UN names 16 hunger hotspots facing crisis - FAO/WFP - OFFICIAL",
+"22 675,000 still without power after storm - POWEROUTAGE.US - REPORTED",
+"23 UK benefits sites offline after cyber incident - DWP - OFFICIAL",
+"24 FIFA confirms cyberattack; 12GB accessed - REUTERS - REPORTED",
+"25 Karachi collapse toll rises to 7; 14 missing - DAWN - REPORTED",
+"26 Depardieu faces another judicial proceeding - AP - REPORTED",
+"27 Erin Patterson files High Court appeal bid - AAP - REPORTED",
+"28 Norse Atlantic halts flights; Poundland fails - REUTERS - REPORTED",
+"29 Tokyo inflation at 16-month high; BOJ hike eyed - REUTERS - REPORTED",
+"30 China factory slump likely extends to November - REUTERS - FORECAST",
+"31 South Korea accuses Apple over iPhone 16 AI ads - KFTC - REPORTED",
+"32 Apple pulls MiniMax Talkie over child safety - REUTERS - REPORTED",
+"33 SAP to cut 10,000 jobs in AI overhaul - REUTERS - REPORTED",
+"34 Meta defends Ray-Ban AI glasses in court - REUTERS - REPORTED",
+"35 England beat Australia by 7 wickets at Gabba - REUTERS - CONFIRMED",
+"36 Antonelli fastest in Qatar GP practice, 1:23.217 - F1 - CONFIRMED",
+"37 North Melbourne win third straight AFLW premiership - AFL - CONFIRMED",
+"38 India U-19 women beat England by 36 runs - BCCI - CONFIRMED",
+"39 Sri Lanka A chase 318 to reach Asia Cup final - ACC - CONFIRMED",
+"40 NZ 5-246 on day one in Christchurch; Brar debuts - NZC - CONFIRMED",
+"41 Shami ends Test career, turns to white-ball cricket - BCCI - REPORTED",
+"42 OPEC+ likely to roll over output targets Sunday - REUTERS - FORECAST"];
+function drawPage(){
+rect(6,6,1012,1,INK);rect(6,1017,1012,1,INK);rect(6,6,1,1012,INK);rect(1017,6,1,1012,INK);
+globe(96,58,26);ctext(14,"ONE DAY OF WORLD NEWS, ONE PICTURE",1,GREY,1);
+text(197,30,"THE WORLD TODAY",6,INK,2);
+ctext(96,"FRIDAY 27 NOVEMBER 2026  -  42 STORIES  -  7 REGIONS  -  15 FIELDS",1,INK,1);
+hline(12,106,1000,INK);hline(12,109,1000,INK);
+panel(12,114,1000,124);kicker(24,124,"1  EUROPE - POLITICS");
+text(24,138,"EU SUMMIT ENDS WITHOUT A",3,INK,2);text(24,170,"BUDGET DEAL",3,INK,2);
+text(24,204,"After 14 hours in Brussels the 27 leaders leave with no 2028-34 budget and the",1,INK,1);
+text(24,215,"EUR 45bn Ukraine loan pushed to December. Costa: 'We didn't reach an agreement.'",1,INK,1);
+src(24,228,"EU COUNCIL - REUTERS - CONFIRMED");illusEU(850,132);
+panel(12,244,328,132);kicker(24,254,"2  NORTH AMERICA - RETAIL");
+text(24,268,"BLACK FRIDAY",2,INK,2);text(24,290,"CROWDS OUT,",2,INK,2);text(24,312,"WALLETS WARY",2,INK,2);
+text(24,340,"Adobe sees $12.9bn in",1,INK,1);text(24,351,"online sales today.",1,INK,1);src(24,363,"USA TODAY - CONFIRMED");illusBag(224,258);
+panel(348,244,328,132);kicker(360,254,"3  OCEANIA - ELECTIONS");
+text(360,268,"NEW ZEALAND",2,INK,2);text(360,290,"DEADLOCKED",2,INK,2);text(360,312,"65-65",2,INK,2);
+text(360,340,"Final count strips Luxon's",1,INK,1);text(360,351,"coalition of its majority.",1,INK,1);src(360,363,"NZ ELECTORAL COMMISSION - OFFICIAL");illusBallot(566,258);
+panel(684,244,328,132);kicker(696,254,"4  NORTH AMERICA - CYBER");
+text(696,268,"HACKERS BREACH",2,INK,2);text(696,290,"US AIR FORCE",2,INK,2);text(696,312,"CLOUD ONE",2,INK,2);
+text(696,340,"Migrations paused, updates",1,INK,1);text(696,351,"blocked; attackers unknown.",1,INK,1);src(696,363,"REUTERS - REPORTED");illusCloud(904,258);
+panel(12,382,494,132);kicker(24,392,"5  NORTH AMERICA - JUSTICE");
+text(24,406,"CANADA'S TOP COURT",2,INK,2);text(24,428,"UPHOLDS QUEBEC BILL 21",2,INK,2);
+text(24,456,"The religious-symbols ban for public servants stands; only",1,INK,1);
+text(24,467,"the clause for elected members falls. 2026 SCC 41.",1,INK,1);
+src(24,480,"SUPREME COURT OF CANADA - OFFICIAL");illusScales(392,396);
+panel(518,382,494,132);kicker(530,392,"6  GLOBAL - MARKETS");
+text(530,406,"MARKETS REBOUND",2,INK,2);text(530,428,"AS CHINA SOARS",2,INK,2);
+text(530,456,"Shanghai +3.7%, Star 50 +13.8% - biggest gain in two",1,INK,1);
+text(530,467,"years; gold back above $3,600; Brent near $97.",1,INK,1);
+src(530,480,"BLOOMBERG - REUTERS - CONFIRMED");illusChart(898,396);
+text(12,522,"THE DAY IN UTC",1,RED,1);hline(12,536,1000,INK);
+const TL=[["00:00 UTC","EU summit ends"],["00:30 UTC","NZ count: 65-65"],["06:42 UTC","Apple pulls Talkie"],["08:15 UTC","T20I begins"],["14:37 UTC","Antonelli fastest"],["15:25 UTC","Cloud One breached"]];
+for(let i=0;i<6;i++){const cx=24+i*166;disc(cx,536,4,RED);text(cx+8,542,TL[i][0],1,INK,1);text(cx+8,553,TL[i][1],1,GREY,1);}
+text(12,578,"WHERE IT HAPPENED",1,RED,1);drawMap(16,592,612,102);
+pin(16,592,612,102,4.35,50.85,1);pin(16,592,612,102,-0.1,51.5,2,-15,-13);pin(16,592,612,102,174.8,-41.3,3);
+pin(16,592,612,102,-77,38.9,4,15,11);pin(16,592,612,102,-75.7,45.4,5,-17,-14);pin(16,592,612,102,121.5,31.2,6);
+dot(16,592,612,102,46.7,24.6);dot(16,592,612,102,34.5,31.5);dot(16,592,612,102,-3.7,40.4);dot(16,592,612,102,-66.9,10.5);
+dot(16,592,612,102,15.3,-4.3);dot(16,592,612,102,67,24.9);dot(16,592,612,102,139.7,35.7);dot(16,592,612,102,153,-27.5);dot(16,592,612,102,51.5,25.4);
+text(12,700,"1 EU summit  2 Black Friday  3 NZ deadlock  4 Cloud One  5 Bill 21  6 Markets",1,GREY,1);
+function iconParl(x,y){vline(x+2,y+4,10,BLUE);vline(x+9,y+4,10,BLUE);vline(x+16,y+4,10,BLUE);hline(x,y+14,20,BLUE);poly([x,y+4,x+10,y-2,x+20,y+4],BLUE,1);}
+function iconCoin(x,y){circle(x+10,y+8,8,GOLD);hline(x+5,y+6,10,GOLD);hline(x+5,y+10,10,GOLD);}
+function iconBolt(x,y){poly([x+12,y,x+4,y+10,x+10,y+10,x+6,y+18],GOLD,2);}
+function iconDrone(x,y){disc(x+2,y+2,2,INK);disc(x+18,y+2,2,INK);disc(x+2,y+16,2,INK);disc(x+18,y+16,2,INK);line(x+2,y+2,x+18,y+16,INK,1);line(x+18,y+2,x+2,y+16,INK,1);}
+function iconArrow(x,y){poly([x+2,y+16,x+10,y+8,x+18,y+2],GREEN,2);line(x+12,y+2,x+18,y+2,GREEN,2);line(x+18,y+8,x+18,y+2,GREEN,2);}
+function iconBag(x,y){poly([x+4,y+6,x+6,y+16,x+14,y+16,x+16,y+6],RED,1);poly([x+7,y+6,x+9,y+1,x+12,y+1,x+14,y+6],RED,1);}
+text(652,578,"THE DAY IN NUMBERS",1,RED,1);
+const NUMS=[["65-65","NZ parliament deadlocked","P"],["EUR 45BN","Ukraine loan delayed","C"],["956,412","Peak US power outages","B"],["155","Russian drones overnight","D"],["+13.8%","Shanghai Star 50 surge","A"],["$12.9BN","Adobe Black Friday forecast","G"]];
+for(let i=0;i<6;i++){const ry=592+i*20;const k=NUMS[i][2];
+if(k==='P')iconParl(652,ry);else if(k==='C')iconCoin(652,ry);else if(k==='B')iconBolt(652,ry);
+else if(k==='D')iconDrone(652,ry);else if(k==='A')iconArrow(652,ry);else iconBag(652,ry);
+text(682,ry,NUMS[i][0],2,INK,1);text(800,ry+4,NUMS[i][1],1,GREY,1);}
+hline(12,712,1000,INK);text(12,718,"ALSO ON FRIDAY 27 NOVEMBER",1,RED,1);
+for(let i=0;i<18;i++){text(16,732+i*10,ALSO[i],1,INK,1);text(512,732+i*10,ALSO[i+18],1,INK,1);}
+hline(12,920,1000,INK);text(12,926,"DATE CHECK - LEFT OUT ON PURPOSE",1,RED,1);
+text(12,938,"LEFT OUT: Kuwait drone strike, 2 Italians killed - broke Thu 26 Nov (Reuters). Only Iran's 27 Nov 'false flag' claim is today's news.",1,INK,1);
+text(12,948,"LEFT OUT: Huntingdon train verdict, 14 guilty counts - jury returned Thu 26 Nov. Today's follow-ups are the hero and survivor accounts.",1,INK,1);
+text(12,958,"LEFT OUT: Ebola passes 12,000 cases, 5,904 deaths - ministry data released Thu 26 Nov. Cairo tanker fire, 31 killed - Wed 25 Nov.",1,INK,1);
+text(12,968,"LEFT OUT: FCC approves SpaceX Starmind; Nvidia halts server shipments - both 26 Nov. Bangkok oil blast, 9 hurt - Thu 26 Nov.",1,INK,1);
+text(12,978,"NOT YET: Spain votes Sun 29 Nov; OPEC+ meets Sun 29 Nov; NZ government talks still to come.",1,INK,1);
+hline(12,990,1000,INK);
+ctext(996,"Every story here happened or was first reported on Friday 27 November 2026. CLAIM = one side's account, not independently confirmed.",1,GREY,1);
+ctext(1008,"Sources: Reuters, AP, AFP, Bloomberg, EU Council, Supreme Court of Canada, NZ Electoral Commission. Original drawings.",1,GREY,1);
 }
-function textC(cx: number, y: number, s: string, size: number, c: [number, number, number], bold: boolean): void { text(cx - textW(s, size) / 2, y, s, size, c, bold); }
-function wrapText(s: string, maxW: number, size: number): string[] {
-  const words = s.split(" "), lines: string[] = [];
-  let cur = "";
-  for (const wd of words) {
-    const t = cur ? cur + " " + wd : wd;
-    if (textW(t, size) <= maxW) cur = t;
-    else { if (cur) lines.push(cur); cur = wd; }
-  }
-  if (cur) lines.push(cur);
-  return lines;
-}
-function fitText(s: string, maxW: number, size: number): string {
-  let t = s;
-  while (t.length > 3 && textW(t, size) > maxW) t = t.slice(0, -4) + "...";
-  return t;
-}
-// @@FONT@@
-const W = 1024, H = 1024, SS = 2, SW = W * SS, SH = H * SS;
-const PAPER: [number, number, number] = [246, 241, 229];
-const INK: [number, number, number] = [26, 26, 26];
-const RED: [number, number, number] = [163, 22, 33];
-const BLUE: [number, number, number] = [31, 68, 120];
-const GREEN: [number, number, number] = [31, 95, 66];
-const GOLD: [number, number, number] = [176, 132, 28];
-const GREY: [number, number, number] = [110, 104, 92];
-const LGREY: [number, number, number] = [232, 226, 210];
-const ORANGE: [number, number, number] = [196, 92, 20];
-const TEAL: [number, number, number] = [18, 110, 110];
-const PURPLE: [number, number, number] = [96, 58, 120];
-type RGB = [number, number, number];
-const buf = new Uint8Array(SW * SH * 3);
-for (let i = 0; i < SW * SH; i++) { buf[i * 3] = PAPER[0]; buf[i * 3 + 1] = PAPER[1]; buf[i * 3 + 2] = PAPER[2]; }
-function px(x: number, y: number, c: RGB): void { if (x < 0 || y < 0 || x >= SW || y >= SH) return; const i = (y * SW + x) * 3; buf[i] = c[0]; buf[i + 1] = c[1]; buf[i + 2] = c[2]; }
-function disc(cx: number, cy: number, r: number, c: RGB): void { const x0 = Math.max(0, Math.floor(cx - r)), x1 = Math.min(SW - 1, Math.ceil(cx + r)), y0 = Math.max(0, Math.floor(cy - r)), y1 = Math.min(SH - 1, Math.ceil(cy + r)); for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const dx = x - cx, dy = y - cy; if (dx * dx + dy * dy <= r * r) px(x, y, c); } }
-function R(x: number, y: number, w: number, h: number, c: RGB): void { const x0 = Math.round(x * SS), y0 = Math.round(y * SS), x1 = Math.round((x + w) * SS), y1 = Math.round((y + h) * SS); for (let yy = y0; yy < y1; yy++) for (let xx = x0; xx < x1; xx++) px(xx, yy, c); }
-function L(x0: number, y0: number, x1: number, y1: number, w: number, c: RGB): void { const dx = (x1 - x0) * SS, dy = (y1 - y0) * SS, d = Math.hypot(dx, dy), n = Math.max(1, Math.ceil(d * 2)); for (let i = 0; i <= n; i++) { const t = i / n; disc(x0 * SS + dx * t, y0 * SS + dy * t, Math.max(1, (w * SS) / 2), c); } }
-function PL(pts: number[][], w: number, c: RGB): void { for (let i = 0; i + 1 < pts.length; i++) L(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], w, c); }
-function CIRC(cx: number, cy: number, r: number, c: RGB): void { disc(cx * SS, cy * SS, r * SS, c); }
-function POLY(pts: number[][], c: RGB): void { const p = pts.map((q) => [q[0] * SS, q[1] * SS]); let y0 = 1e9, y1 = -1e9; for (const q of p) { y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); } for (let y = Math.floor(y0); y <= Math.ceil(y1); y++) { const xs: number[] = []; for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length]; if ((a[1] <= y && b[1] > y) || (b[1] <= y && a[1] > y)) xs.push(a[0] + ((y - a[1]) * (b[0] - a[0])) / (b[1] - a[1])); } xs.sort((m, n) => m - n); for (let k = 0; k + 1 < xs.length; k += 2) for (let x = Math.ceil(xs[k]); x <= Math.floor(xs[k + 1]); x++) px(x, y, c); } }
-function outline(x: number, y: number, w: number, h: number, c: RGB): void { R(x, y, w, 1, c); R(x, y + h - 1, w, 1, c); R(x, y, 1, h, c); R(x + w - 1, y, 1, h, c); }
-const CRC_T: number[] = []; for (let n = 0; n < 256; n++) { let cc = n; for (let k = 0; k < 8; k++) cc = cc & 1 ? 0xedb88320 ^ (cc >>> 1) : cc >>> 1; CRC_T.push(cc >>> 0); }
-function crc32(b: Buffer): number { let c = 0xffffffff; for (const v of b) c = CRC_T[(c ^ v) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; }
-function chunk(type: string, data: Buffer): Buffer { const len = Buffer.alloc(4); len.writeUInt32BE(data.length); const td = Buffer.concat([Buffer.from(type), data]); const crc = Buffer.alloc(4); crc.writeUInt32BE(crc32(td)); return Buffer.concat([len, td, crc]); }
-function encodePNG(): Buffer { const raw = Buffer.alloc(H * (1 + W * 3)); for (let y = 0; y < H; y++) { raw[y * (1 + W * 3)] = 0; for (let x = 0; x < W; x++) { let r = 0, g = 0, b = 0; for (let dy = 0; dy < 2; dy++) for (let dx = 0; dx < 2; dx++) { const i = ((y * 2 + dy) * SW + (x * 2 + dx)) * 3; r += buf[i]; g += buf[i + 1]; b += buf[i + 2]; } const o = y * (1 + W * 3) + 1 + x * 3; raw[o] = r >> 2; raw[o + 1] = g >> 2; raw[o + 2] = b >> 2; } } const ih = Buffer.alloc(13); ih.writeUInt32BE(W, 0); ih.writeUInt32BE(H, 4); ih[8] = 8; ih[9] = 2; return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk("IHDR", ih), chunk("IDAT", zlib.deflateSync(raw, { level: 9 })), chunk("IEND", Buffer.alloc(0))]); }
-// @@CORE@@
-type Panel = { n: number; reg: string; field: string; head: string; sum: string; src: string; conf: string; scene: number };
-const PANELS: Panel[] = [
-  { n: 1, reg: "EUROPE", field: "POLITICS", head: "EU SUMMIT ENDS IN DISARRAY", sum: "Leaders split over the 1.7tn euro budget and a 45bn euro Ukraine loan; talks end with no deal.", src: "EURONEWS", conf: "CONFIRMED", scene: 1 },
-  { n: 2, reg: "N. AMERICA", field: "MARKETS", head: "BLACK FRIDAY, CAUTIOUS CROWDS", sum: "US holiday sales seen topping $1tn, up 4.2%; 82% of shoppers are trimming costs.", src: "REUTERS", conf: "CONFIRMED", scene: 2 },
-  { n: 3, reg: "MIDDLE EAST", field: "CONFLICT", head: "IRAN CALLS KUWAIT STRIKE SUSPICIOUS", sum: "FM Araghchi questions the deadly drone attack; Kushner says a big prisoner swap is due shortly.", src: "AL JAZEERA", conf: "REPORTED", scene: 3 },
-  { n: 4, reg: "EUROPE", field: "COURTS", head: "TRAIN ATTACKER GUILTY ON 14 COUNTS", sum: "Man convicted of attempted murder of 14 people, 10 of them on a London-bound train.", src: "AP", conf: "CONFIRMED", scene: 4 },
-  { n: 5, reg: "N. AMERICA", field: "MARKETS", head: "DOLLAR NEARS 22-MONTH PEAK", sum: "Index at 103.81 in thin holiday trade as AI worries roil stocks; yen at 159.36.", src: "REUTERS", conf: "CONFIRMED", scene: 5 },
-  { n: 6, reg: "OCEANIA", field: "SPORT", head: "NEW ZEALAND 77-1 AT LUNCH", sum: "Second Test opens in Christchurch; India win the toss and field first.", src: "REUTERS", conf: "CONFIRMED", scene: 6 },
-];
-const ALSO: [number, string, string, string][] = [
-  [7, "SERBIA SETS SNAP VOTE FOR 27 DEC", "WIRE", "REPORTED"], [8, "TUBE DRIVERS BEGIN 8 DAYS OF STRIKES", "WIRE", "REPORTED"], [9, "HOUTHIS CLAIM STRIKES ON SAUDI PORTS", "WIRE", "CLAIM"],
-  [10, "IRAQ SHUTS KURDISH BORDER CROSSINGS", "WIRE", "REPORTED"], [11, "UN BODY BACKS PALESTINIAN RECOVERY PLAN", "WIRE", "REPORTED"], [12, "UK WINS SWISS-LIKE SAY IN EU DEALS", "WIRE", "REPORTED"],
-  [13, "EUROPE STATES TEAM UP ON BAE VEHICLES", "WIRE", "REPORTED"], [14, "ESTONIA TO CLOSE RAIL BORDER WITH RUSSIA", "WIRE", "REPORTED"], [15, "IRAQ JAILS 8 FRENCHMEN FOR LIFE OVER ISIS", "WIRE", "REPORTED"],
-  [16, "BRAZIL CONDEMNS TRUMP TARIFF PROPOSALS", "WIRE", "REPORTED"], [17, "SAUDI-TURKISH TALKS ON DEFENCE PACT", "WIRE", "REPORTED"], [18, "US PRAISES SYRIA FOR SEIZING IRAN ARMS", "WIRE", "REPORTED"],
-  [19, "RUSSIA SU-34 BASE HIT IN VOLGOGRAD", "WIRE", "CLAIM"], [20, "UKRAINE DRONES HIT RUSSIAN POWER PLANT", "WIRE", "REPORTED"], [21, "KYIV: KIM SUSPENDS ARMS AID TO KREMLIN", "WIRE", "CLAIM"],
-  [22, "KUSHNER: TALKS HALTED OVER ATTACK CLAIM", "WIRE", "CLAIM"], [23, "VANCE: HUANG NEEDS NO PARDON", "WIRE", "REPORTED"], [24, "DOJ PROBE INTO NVIDIA'S HUANG REPORTED", "WIRE", "REPORTED"],
-  [25, "FRENCH STUDENTS PLAN NATIONWIDE PROTESTS", "WIRE", "REPORTED"], [26, "EU AND CANADA PLAN CLOSER AI TIES", "WIRE", "REPORTED"], [27, "AUDI PROFIT FALLS ON WEAK CHINA MARKET", "WIRE", "REPORTED"],
-  [28, "KASSEL-CALDEN FIRE PROBED AS ARSON", "WIRE", "REPORTED"], [29, "AID REACHES RUSSIAN-HELD OLESHKY", "WIRE", "REPORTED"], [30, "BERLIN ON EDGE OVER HAMAS SYMPATHISERS", "WIRE", "REPORTED"],
-  [31, "SISI, QATARI EMIR DISCUSS GAZA CEASEFIRE", "WIRE", "REPORTED"], [32, "GERMANY EXPANDS SYRIAN RETURN PLAN", "WIRE", "REPORTED"], [33, "FRENCH CYBER CHIEF WARNS OF THREAT", "WIRE", "REPORTED"],
-  [34, "JAPAN TOBACCO +2% ON IMPERIAL TALK", "REUTERS", "REPORTED"], [35, "UK CAR OUTPUT UP 4.8% IN OCTOBER", "REUTERS", "CONFIRMED"], [36, "DUTERTE TRIAL: FAMILIES SEEK JUSTICE", "REUTERS", "REPORTED"],
-  [37, "MET POLICE RUINED MY LIFE, SAYS KENYAN", "BBC", "REPORTED"], [38, "SANDPAPERGATE PROBE TO COVER 2017-18 ASHES", "BBC", "REPORTED"], [39, "CHEAPER HIV JAB REACHES AFRICA", "BBC", "REPORTED"],
-  [40, "RAMSAY TO HOST TOP GEAR RETURN IN 2028", "BBC", "REPORTED"], [41, "NHS WARNS OF HORRIBLE SPIKE IN FLU", "BBC", "REPORTED"], [42, "FIREBALL AT THANKSGIVING DRONE SHOW", "BBC", "REPORTED"],
-];
-const TL: [string, string][] = [["00:06", "UK CAR OUTPUT UP 4.8% IN OCT"], ["00:20", "NZ 77-1 AT LUNCH, 2ND TEST OPENS"], ["00:25", "SERBIA CALLS SNAP VOTE FOR 27 DEC"], ["00:34", "US ENVOY: BIGGEST POW SWAP SHORTLY"], ["01:41", "LONDON TUBE DRIVERS BEGIN 8 STRIKE DAYS"], ["01:59", "KUSHNER: TALKS HALTED OVER ATTACK CLAIM"]];
-const NUMS: [string, string][] = [["$1TN+", "FORECAST US HOLIDAY SALES"], ["+4.2%", "HOLIDAY SALES GROWTH"], ["82%", "SHOPPERS TRIMMING COSTS"], ["103.81", "DOLLAR INDEX, NEAR 22-MO PEAK"], ["64,141", "UK VEHICLES BUILT IN OCT"], ["14", "ATTEMPTED-MURDER COUNTS, HUNTINGDON"], ["77-1", "NZ AT LUNCH, CHRISTCHURCH"], ["8", "DAYS OF LONDON TUBE STRIKES"]];
-const DC: string[] = ["CAIRO FUEL-TRUCK FIRE, 31 DEAD - 25 NOV", "KIM JONG UN'S NUCLEAR TOUR - 26 NOV", "MACY'S PARADE POSTPONED - 26 NOV", "ARGENTINA CENTRAL-BANK VOTE - 26 NOV", "AFP CYBERATTACK - OVERNIGHT 25-26 NOV", "STEELERS RELEASE AARON RODGERS - 26 NOV", "SPACEX 1M-SATELLITE APPROVAL - 26 NOV", "MAYON ERUPTION - 30 OCT, STILL ALERT 3", "NOT YET: DUTERTE TRIAL OPENS MON 30 NOV", "NOT YET: G20 IN FLORIDA 14-15 DEC; SERBIA VOTES 27 DEC"];
-const PINS: [number, number, number, string][] = [[1, 4.4, 50.8, "EU SUMMIT"], [2, 47.9, 29.4, "KUWAIT STRIKE"], [3, -0.1, 51.5, "LONDON VERDICT"], [4, -74, 40.7, "BLACK FRIDAY"], [5, 172.6, -43.5, "CHRISTCHURCH TEST"], [6, 20.5, 44.8, "SERBIA VOTE"]];
-const LAND: number[][][] = [
-  [[-168, 66], [-140, 70], [-125, 72], [-110, 68], [-95, 69], [-85, 66], [-80, 73], [-65, 60], [-55, 52], [-60, 46], [-70, 42], [-75, 35], [-80, 32], [-90, 21], [-97, 16], [-105, 20], [-115, 28], [-125, 40], [-125, 49], [-140, 60], [-155, 58], [-165, 60]],
-  [[-80, 9], [-72, 12], [-62, 10], [-52, 5], [-50, 0], [-44, -3], [-35, -8], [-40, -20], [-48, -28], [-57, -38], [-65, -45], [-68, -52], [-70, -55], [-73, -40], [-73, -20], [-80, -5]],
-  [[-10, 36], [-9, 43], [-2, 48], [-4, 49], [0, 51], [3, 53], [8, 57], [10, 59], [5, 60], [12, 56], [18, 56], [21, 55], [24, 59], [30, 60], [30, 70], [40, 68], [44, 66], [40, 60], [35, 55], [30, 50], [28, 46], [23, 40], [19, 42], [12, 44], [8, 44], [3, 43], [0, 39], [-2, 37]],
-  [[-6, 35], [10, 37], [20, 32], [32, 31], [35, 28], [43, 12], [51, 11], [48, 0], [40, -10], [35, -18], [32, -28], [26, -34], [19, -35], [15, -27], [12, -18], [9, -1], [4, 6], [-8, 5], [-13, 8], [-17, 15], [-17, 21], [-10, 31]],
-  [[40, 68], [60, 69], [70, 72], [90, 75], [110, 76], [130, 72], [150, 70], [170, 67], [178, 65], [170, 60], [162, 56], [156, 51], [150, 59], [142, 50], [140, 40], [135, 35], [127, 35], [122, 30], [120, 22], [110, 20], [105, 10], [100, 8], [97, 16], [92, 21], [88, 22], [80, 13], [77, 8], [73, 16], [66, 25], [60, 25], [57, 26], [52, 28], [48, 30], [44, 29], [40, 32], [36, 36], [30, 36], [27, 37], [23, 36], [26, 40], [30, 46], [35, 50], [40, 55], [45, 60]],
-  [[113, -22], [114, -30], [115, -35], [120, -34], [129, -32], [135, -35], [140, -38], [145, -38], [150, -37], [153, -27], [150, -22], [146, -19], [142, -11], [137, -12], [132, -12], [126, -14], [122, -17], [118, -20]],
-];
-// @@DATA@@
-function sceneEU(x: number, y: number, w: number, h: number): void {
-  R(x, y, w, h, [213, 224, 238]);
-  for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2 - Math.PI / 2; CIRC(x + w / 2 + Math.cos(a) * 15, y + h / 2 + Math.sin(a) * 15, 1.6, GOLD); }
-  R(x + w / 2 - 14, y + h - 16, 28, 4, [31, 68, 120]);
-  R(x + w / 2 - 14, y + h - 12, 28, 4, [255, 215, 0]);
-}
-function sceneShop(x: number, y: number, w: number, h: number): void {
-  R(x, y, w, h, [238, 226, 205]);
-  POLY([[x + w / 2 - 26, y + 22], [x + w / 2 + 26, y + 22], [x + w / 2 + 20, y + h - 8], [x + w / 2 - 20, y + h - 8]], RED);
-  L(x + w / 2 - 10, y + 24, x + w / 2 - 10, y + 12, 2, INK);
-  L(x + w / 2 - 10, y + 12, x + w / 2 + 10, y + 12, 2, INK);
-  L(x + w / 2 + 10, y + 12, x + w / 2 + 10, y + 24, 2, INK);
-  POLY([[x + w / 2 + 30, y + 26], [x + w / 2 + 52, y + 26], [x + w / 2 + 48, y + h - 8], [x + w / 2 + 34, y + h - 8]], BLUE);
-  R(x + w - 26, y + 10, 18, 12, [255, 255, 255]);
-  L(x + w - 24, y + 12, x + w - 10, y + 20, 1, RED);
-}
-function sceneGulf(x: number, y: number, w: number, h: number): void {
-  R(x, y, w, h, [196, 222, 235]);
-  POLY([[x + 8, y + h - 14], [x + w - 8, y + h - 14], [x + w - 8, y + 12], [x + w / 2 + 30, y + 26], [x + 8, y + 12]], [232, 226, 210]);
-  R(x + w / 2 - 4, y + 10, 8, 16, [90, 90, 90]);
-  L(x + w / 2 - 4, y + 10, x + w / 2 - 14, y + 26, 2, INK);
-  L(x + w / 2 + 4, y + 10, x + w / 2 + 14, y + 26, 2, INK);
-  CIRC(x + w / 2 + 34, y + 20, 4, RED);
-  text(x + w / 2 + 31, y + 15, "!", 10, [255, 255, 255], true);
-}
-function sceneGavel(x: number, y: number, w: number, h: number): void {
-  R(x, y, w, h, [238, 226, 205]);
-  POLY([[x + w / 2 - 30, y + 18], [x + w / 2 + 30, y + 18], [x + w / 2 + 22, y + 34], [x + w / 2 - 22, y + 34]], [120, 84, 50]);
-  L(x + w / 2 + 22, y + 26, x + w / 2 + 52, y + 48, 3, [120, 84, 50]);
-  R(x + w / 2 - 26, y + h - 14, 52, 8, [90, 70, 45]);
-  R(x + w / 2 - 30, y + h - 10, 60, 4, [70, 55, 35]);
-}
-function sceneDollar(x: number, y: number, w: number, h: number): void {
-  R(x, y, w, h, [228, 238, 226]);
-  L(x + 14, y + h - 12, x + 14, y + 12, 1.5, INK);
-  L(x + 14, y + h - 12, x + w - 12, y + h - 12, 1.5, INK);
-  PL([[x + 20, y + h - 18], [x + w / 2 - 6, y + 26], [x + w / 2 + 22, y + 16], [x + w - 20, y + 10]], 2.5, GREEN);
-  POLY([[x + w - 26, y + 6], [x + w - 14, y + 10], [x + w - 26, y + 14]], RED);
-  text(x + 18, y + 8, "$", 20, GREEN, true);
-}
-function sceneCricket(x: number, y: number, w: number, h: number): void {
-  R(x, y, w, h, [238, 232, 214]);
-  R(x + 18, y + 12, 4, 34, [200, 170, 90]); R(x + 26, y + 12, 4, 34, [200, 170, 90]); R(x + 34, y + 12, 4, 34, [200, 170, 90]);
-  R(x + 16, y + 10, 24, 3, [200, 170, 90]); R(x + 16, y + 44, 24, 3, [200, 170, 90]);
-  POLY([[x + w - 60, y + 12], [x + w - 34, y + 12], [x + w - 40, y + 46], [x + w - 54, y + 46]], [200, 170, 90]);
-  CIRC(x + w - 24, y + 20, 5, RED);
-  L(x + w - 30, y + 34, x + w - 18, y + 46, 2, INK);
-}
-function sceneTube(x: number, y: number, w: number, h: number): void {
-  R(x, y, w, h, [220, 214, 196]);
-  R(x + w / 2 - 34, y + 12, 68, 26, [196, 32, 40]);
-  R(x + w / 2 - 34, y + 38, 68, 8, INK);
-  R(x + w / 2 - 26, y + 16, 12, 18, [255, 255, 255]); R(x + w / 2 + 14, y + 16, 12, 18, [255, 255, 255]);
-  CIRC(x + w / 2, y + h - 8, 9, RED);
-  R(x + w / 2 - 14, y + h - 11, 28, 6, BLUE);
-}
-function sceneBallot(x: number, y: number, w: number, h: number): void {
-  R(x, y, w, h, [238, 226, 205]);
-  R(x + w / 2 - 26, y + 22, 52, 28, [31, 68, 120]);
-  R(x + w / 2 - 20, y + 26, 40, 4, INK);
-  POLY([[x + w / 2 - 14, y + 6], [x + w / 2 + 2, y + 6], [x + w / 2 - 2, y + 20], [x + w / 2 - 18, y + 20]], [255, 255, 255]);
-  L(x + w / 2 + 18, y + 30, x + w / 2 + 26, y + 38, 2, RED);
-  L(x + w / 2 + 26, y + 38, x + w / 2 + 34, y + 26, 2, RED);
-}
-function sceneSwap(x: number, y: number, w: number, h: number): void {
-  R(x, y, w, h, [228, 238, 226]);
-  R(x + 12, y + 14, 26, 18, [200, 40, 40]); R(x + 12, y + 32, 26, 18, [255, 255, 255]);
-  R(x + w - 38, y + 14, 26, 18, [31, 68, 120]); R(x + w - 38, y + 32, 26, 18, [255, 255, 255]);
-  L(x + 42, y + 22, x + w - 42, y + 22, 2, INK); L(x + w - 42, y + 22, x + w - 50, y + 16, 2, INK); L(x + w - 42, y + 22, x + w - 50, y + 28, 2, INK);
-  L(x + 42, y + 40, x + w - 42, y + 40, 2, INK); L(x + 42, y + 40, x + 50, y + 34, 2, INK); L(x + 42, y + 40, x + 50, y + 46, 2, INK);
-}
-function sceneJab(x: number, y: number, w: number, h: number): void {
-  R(x, y, w, h, [228, 238, 226]);
-  R(x + w / 2 - 8, y + 10, 16, 26, [255, 255, 255]);
-  outline(x + w / 2 - 8, y + 10, 16, 26, INK);
-  R(x + w / 2 - 3, y + 4, 6, 6, RED);
-  L(x + w / 2 + 14, y + 16, x + w / 2 + 34, y + 36, 4, [200, 200, 200]);
-  L(x + w / 2 + 34, y + 36, x + w / 2 + 44, y + 46, 1.5, INK);
-  L(x + w / 2 + 8, y + 10, x + w / 2 + 18, y + 20, 2, INK);
-}
-function sceneCar(x: number, y: number, w: number, h: number): void {
-  R(x, y, w, h, [238, 226, 205]);
-  POLY([[x + 14, y + 40], [x + 22, y + 22], [x + 34, y + 16], [x + 56, y + 16], [x + 70, y + 26], [x + 84, y + 30], [x + 84, y + 40]], [31, 68, 120]);
-  CIRC(x + 30, y + 42, 7, INK); CIRC(x + 30, y + 42, 3, [200, 200, 200]);
-  CIRC(x + 68, y + 42, 7, INK); CIRC(x + 68, y + 42, 3, [200, 200, 200]);
-  R(x + 36, y + 20, 16, 8, [200, 225, 240]);
-}
-function scenePlane(x: number, y: number, w: number, h: number): void {
-  R(x, y, w, h, [220, 232, 240]);
-  POLY([[x + 12, y + 22], [x + 66, y + 22], [x + 78, y + 26], [x + 66, y + 30], [x + 12, y + 30]], [90, 90, 90]);
-  POLY([[x + 40, y + 22], [x + 48, y + 10], [x + 54, y + 22]], [90, 90, 90]);
-  POLY([[x + 20, y + 30], [x + 26, y + 40], [x + 32, y + 30]], [90, 90, 90]);
-  POLY([[x + 30, y + 44], [x + 40, y + 36], [x + 50, y + 44]], RED);
-  L(x + 32, y + 44, x + 32, y + 52, 1, INK); L(x + 48, y + 44, x + 48, y + 52, 1, INK);
-  R(x + 28, y + 52, 8, 6, [120, 84, 50]); R(x + 44, y + 52, 8, 6, [120, 84, 50]);
-}
-const SCENES: ((x: number, y: number, w: number, h: number) => void)[] = [sceneEU, sceneShop, sceneGulf, sceneGavel, sceneDollar, sceneCricket, sceneTube, sceneBallot, sceneSwap, sceneJab, sceneCar, scenePlane];
-// @@SCENES@@
-function drawHeader(): void {
-  text(16, 12, "ONE DAY OF WORLD NEWS - ONE PICTURE", 9, GREY, false);
-  text(1024 - 16 - textW("FRIDAY 27 NOVEMBER 2026", 9), 12, "FRIDAY 27 NOVEMBER 2026", 9, INK, true);
-  R(16, 30, 992, 1, INK);
-  textC(512, 36, "THE WORLD TODAY", 58, INK, true);
-  R(16, 98, 992, 2, RED);
-  textC(512, 104, "42 STORIES  -  7 REGIONS  -  14 FIELDS  -  13 VECTOR SCENES", 11, RED, true);
-  textC(512, 120, "EVERY STORY HAPPENED OR WAS FIRST REPORTED ON 27 NOVEMBER 2026", 9, GREY, false);
-}
-function drawTimeline(): void {
-  text(16, 138, "THE DAY IN UTC", 10, RED, true);
-  R(16, 152, 992, 1, INK);
-  const cw = 992 / 6;
-  for (let i = 0; i < 6; i++) {
-    const t = TL[i];
-    text(16 + i * cw + 4, 158, t[0] + " UTC", 10, INK, true);
-    const lines = wrapText(t[1], cw - 10, 8.5);
-    for (let j = 0; j < lines.length && j < 2; j++) text(16 + i * cw + 4, 172 + j * 11, lines[j], 8.5, INK, false);
-    if (i < 5) L(16 + (i + 1) * cw, 156, 16 + (i + 1) * cw, 194, 0.7, GREY);
-  }
-  R(16, 198, 992, 1, INK);
-}
-function drawPanels(): void {
-  for (let row = 0; row < 2; row++) for (let col = 0; col < 3; col++) {
-    const p = PANELS[row * 3 + col];
-    const px0 = 16 + col * 334, py0 = 204 + row * 172, pw = 324, ph = 166;
-    outline(px0, py0, pw, ph, INK);
-    SCENES[p.scene - 1](px0 + 1, py0 + 1, pw - 2, 58);
-    text(px0 + 8, py0 + 64, p.n + "  " + p.reg + " - " + p.field, 8.5, RED, true);
-    const hl = wrapText(p.head, pw - 16, 14);
-    for (let j = 0; j < hl.length && j < 2; j++) text(px0 + 8, py0 + 78 + j * 17, hl[j], 14, INK, true);
-    const sl = wrapText(p.sum, pw - 16, 9.5);
-    for (let j = 0; j < sl.length && j < 3; j++) text(px0 + 8, py0 + 114 + j * 12, sl[j], 9.5, INK, false);
-    const tag = p.src + " - " + p.conf;
-    R(px0 + 8, py0 + 150, textW(tag, 8) + 8, 12, p.conf === "CLAIM" ? RED : INK);
-    text(px0 + 12, py0 + 151, tag, 8, [255, 255, 255], true);
-  }
-  R(16, 548, 992, 1, INK);
-  text(16, 554, "ALSO ON FRIDAY 27 NOVEMBER 2026", 11, RED, true);
-  text(692 - textW("RED NO. = CLAIM", 8), 556, "RED NO. = CLAIM", 8, GREY, false);
-}
-function drawAlso(): void {
-  for (let col = 0; col < 2; col++) for (let i = 0; i < 18; i++) {
-    const a = ALSO[col * 18 + i];
-    const ax = 16 + col * 346, ay = 576 + i * 23;
-    text(ax, ay, String(a[0]), 10, a[3] === "CLAIM" ? RED : INK, true);
-    text(ax + 22, ay, fitText(a[1] + " - " + a[2], 308, 9.5), 9.5, INK, false);
-  }
-}
-function drawRail(): void {
-  text(700, 554, "WHERE IT HAPPENED", 11, RED, true);
-  const mx = 700, my = 570, mw = 310, mh = 100;
-  R(mx, my, mw, mh, [226, 236, 240]);
-  outline(mx, my, mw, mh, INK);
-  for (let gy = my + 4; gy < my + mh - 4; gy += 6) for (let gx = mx + 4; gx < mx + mw - 4; gx += 6) {
-    const lon = -180 + ((gx - mx) / mw) * 360, lat = 84 - ((gy - my) / mh) * 168;
-    if (inLand(lon, lat)) CIRC(gx, gy, 1.4, [90, 110, 130]);
-  }
-  for (const p of PINS) { const px = mx + ((p[1] + 180) / 360) * mw, py = my + ((84 - p[2]) / 168) * mh; CIRC(px, py, 7, RED); text(px - 3, py - 5, String(p[0]), 9, [255, 255, 255], true); }
-  for (let i = 0; i < 6; i++) { const lx = 700 + (i % 3) * 104, ly = 674 + Math.floor(i / 3) * 11; CIRC(lx + 5, ly + 4, 5, RED); text(lx + 2.5, ly, String(PINS[i][0]), 7.5, [255, 255, 255], true); text(lx + 14, ly, PINS[i][3], 7.5, INK, false); }
-}
-function inLand(lon: number, lat: number): boolean {
-  for (const poly of LAND) { let inside = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const xi = poly[i][0], yi = poly[i][1], xj = poly[j][0], yj = poly[j][1]; if ((yi > lat) !== (yj > lat) && lon < ((xj - xi) * (lat - yi)) / (yj - yi) + xi) inside = !inside; } if (inside) return true; }
-  return false;
-}
-function drawNumbers(): void {
-  text(700, 700, "THE DAY IN NUMBERS", 11, RED, true);
-  R(700, 714, 310, 1, INK);
-  for (let i = 0; i < 8; i++) {
-    const nx = 700 + (i % 2) * 158, ny = 720 + Math.floor(i / 2) * 36;
-    text(nx, ny, NUMS[i][0], 16, RED, true);
-    const nl = wrapText(NUMS[i][1], 150, 7.5);
-    for (let j = 0; j < nl.length && j < 2; j++) text(nx, ny + 19 + j * 9, nl[j], 7.5, INK, false);
-  }
-}
-function drawDateCheck(): void {
-  text(700, 870, "DATE CHECK - LEFT OUT ON PURPOSE", 10, RED, true);
-  R(700, 884, 310, 1, INK);
-  for (let i = 0; i < DC.length; i++) text(700, 888 + i * 10.5, (i < 8 ? "X  " : "*  ") + DC[i], 8, INK, false);
-}
-function drawFooter(): void {
-  textC(512, 992, "Every story here happened or was first reported on Friday 27 November 2026.", 8.5, INK, false);
-  textC(512, 1003, "HOW SURE: CONFIRMED 2+ outlets - OFFICIAL the body itself - REPORTED one outlet - CLAIM one side.", 8, GREY, false);
-  textC(512, 1014, "Sources: Reuters, AP, AFP, BBC, Al Jazeera, Euronews. Original drawings by code.", 8, GREY, false);
-}
-const OUT = process.env.MAKEFUN_OUTPUT_DIR || "/output";
-drawHeader();
-drawTimeline();
-drawPanels();
-drawAlso();
-drawRail();
-drawNumbers();
-drawDateCheck();
-drawFooter();
-fs.mkdirSync(OUT, { recursive: true });
-fs.writeFileSync(OUT + "/entry.png", encodePNG());
-// @@MAIN@@
+main();
